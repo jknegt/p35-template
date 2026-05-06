@@ -1,0 +1,41 @@
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: PROJECT_NAME
+  namespace: app-ns
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: PROJECT_NAME
+  progressDeadlineSeconds: 600
+  service:
+    port: 80
+    targetPort: 8000
+  analysis:
+    interval: 30s
+    threshold: 3
+    iterations: 5
+    metrics:
+      - name: error-rate-traefik
+        templateRef:
+          name: error-rate-traefik
+          namespace: flagger-system
+        thresholdRange:
+          max: 0.05
+        interval: 30s
+    webhooks:
+      - name: PROJECT_NAME-health
+        type: pre-rollout
+        url: http://flagger-loadtester.flagger-system/
+        timeout: 30s
+        metadata:
+          type: cmd
+          cmd: "curl -sf http://PROJECT_NAME-canary.app-ns/"
+      - name: load-generator
+        type: rollout
+        url: http://flagger-loadtester.flagger-system/
+        timeout: 5s
+        metadata:
+          type: cmd
+          cmd: "hey -z 2m -q 10 http://PROJECT_NAME-canary.app-ns/health"

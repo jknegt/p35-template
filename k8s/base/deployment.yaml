@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: PROJECT_NAME
+  namespace: app-ns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: PROJECT_NAME
+  template:
+    metadata:
+      labels:
+        app: PROJECT_NAME
+    spec:
+      containers:
+        - name: api
+          image: harbor.lab.johndeedigital.ca/library/PROJECT_NAME-api:1.0.0 # {"$imagepolicy": "flux-system:PROJECT_NAME-api"}
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: PROJECT_NAME-secrets
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 256Mi
+              cpu: 500m
